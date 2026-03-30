@@ -1,0 +1,426 @@
+# requirements.txt - Project 1 Dependencies
+
+# Core Python packages
+python-dotenv==1.0.0
+pyyaml==6.0
+
+# Data Processing & Analysis
+pandas==2.0.3
+numpy==1.24.3
+scikit-learn==1.3.1
+
+# Machine Learning & NLP
+torch==2.0.1
+transformers==4.33.0
+sentence-transformers==2.2.2
+huggingface-hub==0.17.3
+
+# Embeddings & Vector Search
+openai==1.3.0
+faiss-cpu==1.7.4
+# For GPU: faiss-gpu==1.7.4
+
+# RAG Framework
+langchain==0.0.350
+llama-index==0.9.0
+
+# LLM APIs
+anthropic==0.7.1
+
+# Text Processing & Metrics
+nltk==3.8.1
+rouge-score==0.1.2
+tiktoken==0.5.1  # For token counting
+
+# UI/Visualization
+streamlit==1.28.1
+streamlit-chat==0.1.1
+
+# Testing & Quality
+pytest==7.4.2
+black==23.10.0  # Code formatting
+flake8==6.1.0   # Linting
+
+# Utilities
+requests==2.31.0
+tqdm==4.66.1
+python-json-logger==2.0.7  # Structured logging
+
+# PDF Processing (for future multi-modal)
+PyPDF2==3.0.1
+pdfplumber==0.10.3
+
+# Optional: For deployment
+gunicorn==21.2.0
+
+---
+
+# QUICK REFERENCE GUIDE - PROJECT 1
+
+## File Structure
+
+```
+naive-rag-medical-faq/
+├── data/
+│   ├── raw/                    # Raw downloaded files
+│   ├── processed/              # Cleaned & chunked data
+│   │   ├── documents.json      # 47K Q&A pairs
+│   │   └── chunks.json         # 85K+ chunks
+│   └── embeddings/             # Embeddings & index
+│       ├── embeddings.pkl      # All embeddings
+│       └── faiss_index.pkl     # FAISS index
+├── src/
+│   ├── data_loader.py         # Download & parse data
+│   ├── chunker.py             # Chunk documents
+│   ├── embedder.py            # Generate embeddings
+│   ├── retriever.py           # Vector search with FAISS
+│   ├── rag_pipeline.py        # Complete RAG system
+│   └── evaluator.py           # Evaluation metrics
+├── evaluation/
+│   ├── test_queries.json      # Test dataset
+│   └── results.json           # Evaluation results
+├── ui/
+│   └── streamlit_app.py       # Interactive chatbot UI
+├── notebooks/
+│   ├── 01_data_exploration.ipynb
+│   ├── 02_embedding_analysis.ipynb
+│   └── 03_retrieval_testing.ipynb
+├── requirements.txt           # Dependencies
+├── .env                       # Environment variables
+├── README.md                  # Documentation
+├── data_preparation.py        # Data loading script
+├── generate_embeddings.py     # Embedding generation
+├── build_index.py             # FAISS index creation
+├── run_rag.py                 # Complete RAG demo
+└── evaluate.py                # Evaluation script
+```
+
+## Module Quick Reference
+
+### 1. data_loader.py
+```python
+from data_loader import MedQuADLoader
+
+loader = MedQuADLoader()
+loader.download_medquad()
+documents = loader.parse_medquad_files()
+loader.save_processed_data(documents)
+```
+
+### 2. chunker.py
+```python
+from chunker import DocumentChunker
+
+chunker = DocumentChunker(chunk_size=512, overlap=50)
+chunks = chunker.chunk_documents(documents)
+chunker.save_chunks(chunks)
+```
+
+### 3. embedder.py
+```python
+# OpenAI embeddings
+from embedder import OpenAIEmbedder, EmbeddingPipeline
+
+embedder = OpenAIEmbedder(model_name="text-embedding-3-small")
+pipeline = EmbeddingPipeline(embedder)
+embeddings = pipeline.process_pipeline(chunks)
+
+# Or HuggingFace embeddings
+from embedder import HuggingFaceEmbedder
+
+embedder = HuggingFaceEmbedder()
+pipeline = EmbeddingPipeline(embedder)
+embeddings = pipeline.process_pipeline(chunks)
+```
+
+### 4. retriever.py
+```python
+from retriever import FAISSRetriever, HybridRetriever
+
+# Create retriever
+retriever = FAISSRetriever(embeddings, chunks)
+
+# Save/Load
+retriever.save_index()
+retriever = FAISSRetriever.load_index()
+
+# Retrieve
+query_emb = embedder.embed("What is diabetes?")
+results = retriever.retrieve(query_emb, top_k=3)
+
+# Filter
+hybrid = HybridRetriever(retriever)
+filtered = hybrid.retrieve_with_filter(
+    query_emb,
+    top_k=3,
+    source_filter=["Diabetes"]
+)
+```
+
+### 5. rag_pipeline.py
+```python
+from rag_pipeline import (
+    LLMGenerator,
+    RAGPipeline,
+    RAGPipelineBuilder
+)
+
+# Setup components
+generator = LLMGenerator(provider="openai", model="gpt-3.5-turbo")
+
+# Build pipeline
+rag = RAGPipelineBuilder()\
+    .with_retriever(retriever)\
+    .with_embedder(embedder)\
+    .with_generator(generator)\
+    .build()
+
+# Process query
+response = rag.process(
+    "What causes heart disease?",
+    top_k=3,
+    temperature=0.3
+)
+
+# Access results
+print(response.answer)
+print(response.sources)
+print(response.confidence_score)
+print(f"Latency: {response.retrieval_latency}s + {response.generation_latency}s")
+```
+
+### 6. evaluator.py
+```python
+from evaluator import RAGEvaluator
+
+evaluator = RAGEvaluator()
+
+# Evaluate single response
+metrics = evaluator.evaluate_rag_response(
+    query="What is diabetes?",
+    generated_answer="...",
+    retrieved_chunks=[...],
+    relevant_chunk_ids=["chunk1", "chunk2"],
+    reference_answers=["..."],
+    retrieval_latency=0.1,
+    generation_latency=0.5,
+    confidence_score=0.85
+)
+
+# Evaluate batch
+aggregated_metrics = evaluator.evaluate_batch(test_results)
+RAGEvaluator.print_results(aggregated_metrics)
+RAGEvaluator.save_results(aggregated_metrics)
+```
+
+## Common Tasks
+
+### Task 1: Download and prepare data
+```bash
+python data_preparation.py
+# Output: data/processed/documents.json, data/processed/chunks.json
+```
+
+### Task 2: Generate embeddings
+```bash
+python generate_embeddings.py
+# Output: data/embeddings/embeddings.pkl
+```
+
+### Task 3: Build FAISS index
+```bash
+python build_index.py
+# Output: data/embeddings/faiss_index.pkl
+```
+
+### Task 4: Test complete RAG pipeline
+```bash
+python run_rag.py
+# Interactive Q&A demonstration
+```
+
+### Task 5: Run evaluation
+```bash
+python evaluate.py
+# Output: evaluation/results.json with metrics
+```
+
+### Task 6: Launch interactive UI
+```bash
+cd ui
+streamlit run streamlit_app.py
+# Access: http://localhost:8501
+```
+
+## Environment Variables (.env)
+
+```env
+# OpenAI (for GPT-3.5-Turbo, GPT-4)
+OPENAI_API_KEY=sk-...
+
+# Anthropic (for Claude)
+ANTHROPIC_API_KEY=sk-ant-...
+
+# Optional configuration
+DATA_DIR=data
+EMBEDDINGS_DIR=data/embeddings
+LOG_LEVEL=INFO
+```
+
+## Key Metrics Explained
+
+### Retrieval Metrics
+
+1. **MRR (Mean Reciprocal Rank)**
+   - Measures how early the first relevant result appears
+   - Range: 0-1, higher is better
+   - Target: > 0.8
+
+2. **Precision@3**
+   - % of top-3 retrieved documents that are relevant
+   - Range: 0-1, higher is better
+   - Target: > 0.8
+
+3. **Recall@3**
+   - % of all relevant documents retrieved in top-3
+   - Range: 0-1, higher is better
+   - Target: > 0.7
+
+4. **nDCG (Normalized Discounted Cumulative Gain)**
+   - Weighted ranking metric (relevant docs at top rank higher)
+   - Range: 0-1, higher is better
+   - Target: > 0.8
+
+### Generation Metrics
+
+1. **ROUGE-1 F1**
+   - Unigram (1-word) overlap with reference
+   - Range: 0-1, higher is better
+   - Target: > 0.4
+
+2. **ROUGE-2 F1**
+   - Bigram (2-word) overlap with reference
+   - Range: 0-1, higher is better
+   - Target: > 0.15
+
+3. **ROUGE-L F1**
+   - Longest common subsequence overlap
+   - Range: 0-1, higher is better
+   - Target: > 0.35
+
+### Performance Metrics
+
+1. **Retrieval Latency**
+   - Time to retrieve documents
+   - Target: < 100ms
+
+2. **Generation Latency**
+   - Time to generate answer with LLM
+   - Target: < 2 seconds
+
+3. **Confidence Score**
+   - Average similarity of retrieved documents
+   - Range: 0-1, higher indicates more confident retrieval
+   - Target: > 0.75
+
+## Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| FAISS index not found | Run `python build_index.py` |
+| Memory error | Reduce batch_size in embedder.py from 32 to 16 |
+| OpenAI API error | Set OPENAI_API_KEY environment variable |
+| Slow retrieval | Use IVF or HNSW index instead of flat (in FAISSRetriever) |
+| Poor retrieval quality | Increase chunk_size or adjust overlap |
+| Poor generation quality | Try different LLM or adjust temperature |
+| Streamlit errors | Ensure all data files exist, reinstall streamlit |
+
+## Performance Optimization
+
+### Speed Optimization
+1. Use HNSW index for FAISS (faster for large datasets)
+2. Batch queries together
+3. Cache embeddings
+4. Use smaller embedding models (384D vs 1536D)
+
+### Quality Optimization
+1. Increase top_k for retrieval (3 → 5)
+2. Use better embedding model (MiniLM → all-mpnet-base)
+3. Fine-tune chunk size and overlap
+4. Use stronger LLM (gpt-3.5-turbo → gpt-4)
+5. Prompt engineering (better system prompts)
+
+### Cost Optimization
+1. Use HuggingFace embeddings (free) instead of OpenAI
+2. Use gpt-3.5-turbo instead of gpt-4 for generation
+3. Cache embeddings to avoid recomputation
+4. Batch API calls
+
+## Testing Checklist
+
+- [ ] Data loads correctly (40K+ documents)
+- [ ] Chunks have expected token counts (500-520 tokens)
+- [ ] Embeddings generated successfully (384D or 1536D)
+- [ ] FAISS index builds and loads without errors
+- [ ] Retrieval returns relevant documents
+- [ ] LLM generates coherent answers
+- [ ] End-to-end latency < 3 seconds
+- [ ] Evaluation metrics meet targets
+- [ ] Streamlit UI runs without errors
+- [ ] Results saved to evaluation/results.json
+
+## Next Steps After Project 1
+
+1. **Improve Retrieval:**
+   - Add query expansion (Project 2)
+   - Implement re-ranking with cross-encoders
+   - Hybrid sparse + dense retrieval
+
+2. **Improve Generation:**
+   - Fine-tune prompts for medical domain
+   - Use stronger LLM (GPT-4, Claude)
+   - Add fact-checking/verification
+
+3. **Add Features:**
+   - User feedback loop
+   - Citation tracking
+   - Conversation history
+   - Multi-language support
+
+4. **Scale Up:**
+   - Move to cloud (AWS, GCP, Azure)
+   - Use managed vector database (Pinecone, Weaviate)
+   - Add monitoring and logging
+   - Set up CI/CD pipeline
+
+---
+
+## Useful Commands
+
+```bash
+# View project structure
+tree -L 2 -I '__pycache__'
+
+# Check file sizes
+du -sh data/*
+
+# Monitor memory usage while running
+watch -n 1 'ps aux | grep python'
+
+# Run tests
+pytest tests/ -v
+
+# Format code
+black src/
+
+# Check code quality
+flake8 src/ --max-line-length=100
+
+# Update dependencies
+pip list --outdated
+pip install -U pip setuptools wheel
+```
+
+---
+
+Good luck with Project 1! 🚀

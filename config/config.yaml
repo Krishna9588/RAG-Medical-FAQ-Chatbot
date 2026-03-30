@@ -1,0 +1,47 @@
+# Project Configuration
+
+# Data
+data:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  embeddings_dir: "data/embeddings"
+  chunk_size: 512
+  chunk_overlap: 50
+
+# Embeddings
+embeddings:
+  model: "text-embedding-3-small"  # OpenAI or "all-MiniLM-L6-v2" for open-source
+  dimension: 1536  # For text-embedding-3-small, else 384 for MiniLM
+  batch_size: 32
+
+# Vector Database
+vector_db:
+  type: "faiss"  # Options: faiss, pinecone, weaviate
+  index_type: "flat"  # Options: flat, ivf, hnsw
+  faiss_path: "data/embeddings/faiss_index.pkl"
+
+# Retrieval
+retrieval:
+  top_k: 3  # Number of documents to retrieve
+  similarity_threshold: 0.5
+  rerank: false
+
+# LLM
+llm:
+  provider: "openai"  # Options: openai, anthropic, huggingface
+  model: "gpt-3.5-turbo"
+  temperature: 0.3
+  max_tokens: 500
+
+# API Keys (load from .env)
+api_keys:
+  openai_api_key: ${OPENAI_API_KEY}
+  anthropic_api_key: ${ANTHROPIC_API_KEY}
+
+# Evaluation
+evaluation:
+  test_size: 50
+  metrics:
+    - bleu
+    - rouge
+    - embedding_similarity

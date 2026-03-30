@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "query": "What are the symptoms of diabetes?",
+    "expected_sources": ["Diabetes"],
+    "expected_answer_keywords": ["blood sugar", "glucose", "thirst", "frequent urination"]
+  },
+  {
+    "id": 2,
+    "query": "How is high blood pressure treated?",
+    "expected_sources": ["Hypertension"],
+    "expected_answer_keywords": ["medication", "lifestyle", "sodium", "exercise"]
+  },
+  {
+    "id": 3,
+    "query": "What causes heart disease?",
+    "expected_sources": ["Cardiovascular"],
+    "expected_answer_keywords": ["cholesterol", "smoking", "hypertension", "risk factors"]
+  }
+]
